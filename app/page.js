@@ -10,6 +10,7 @@ import Novedades from "../components/home/Novedades";
 import Contacto from "../components/home/Contacto";
 import { getContenidoPublico } from "../lib/contenido";
 import { getAdminUser } from "../lib/supabaseServer";
+import { esquemaOrganizacion, jsonLd } from "../lib/esquema";
 
 // Página dinámica a propósito: getAdminUser() usa cookies(), así que cada
 // request trae el contenido fresco (lo editado en /admin se ve al instante).
@@ -22,6 +23,10 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-[#F4F8FB]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd(esquemaOrganizacion(contenido?.ajustes)) }}
+      />
       <Navbar
         adminEmail={isAdmin ? user?.email : null}
         adminAvatar={contenido?.ajustes?.avatar || ""}

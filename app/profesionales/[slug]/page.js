@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { esquemaMigas, esquemaProfesional, jsonLd } from "../../../lib/esquema";
 import { CalendarDays } from "lucide-react";
 import { profesionales } from "../../../data/profesionales";
 import { getSupabaseBrowser } from "../../../lib/supabase";
@@ -117,6 +118,14 @@ export default async function ProfesionalPage({ params }) {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd(esquemaProfesional(profesional)) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd(esquemaMigas(profesional)) }}
+      />
       <Navbar
         adminEmail={sesion.isAdmin ? sesion.user?.email : null}
         adminAvatar={ajustes?.avatar || ""}
