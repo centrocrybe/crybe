@@ -102,6 +102,43 @@ export async function verifyTurnstile(token, ip) {
   }
 }
 
+// Copia del mensaje por email (Resend). Si no está configurada, el formulario
+// sigue funcionando igual: solo queda el registro en Supabase.
+async function notificarEmail({ nombre, telefono, email, motivo, mensaje }) {
+  const key = process.env.RESEND_API_KEY;
+  const destino = process.env.CONTACTO_EMAIL;
+  if (!key || !destino) return;
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: process.env.CORREO_DESDE || "Centro CRYBE <contacto@crybe.com.ar>",
+        to: [destino],
+        ...(email ? { reply_to: email } : {}),
+        subject: `Nueva consulta web: ${motivo}`,
+        // Texto plano: el contenido viene validado por Zod y nunca se arma HTML.
+        text: [
+          `Nombre: ${nombre}`,
+          `Teléfono: ${telefono}`,
+          `Email: ${email || "-"}`,
+          `Motivo: ${motivo}`,
+          "",
+          "Mensaje:",
+          mensaje,
+        ].join("\n"),
+      }),
+    });
+    if (!res.ok) console.error(`[contacto] copia por email falló (status ${res.status})`);
+  } catch {
+    console.error("[contacto] copia por email falló");
+  }
+}
+
 export async function enviarContacto(raw) {
   const h = await headers();
   const ip = ipDeHeaders(h);
@@ -153,5 +190,7 @@ export async function enviarContacto(raw) {
   });
 
   if (error) throw new Error("No se pudo guardar. Probá por WhatsApp.");
+  // La copia por email es best-effort: si falla, el mensaje ya quedó guardado.
+  await notificarEmail({ nombre, telefono, email, motivo, mensaje });
   return { ok: true };
 }
